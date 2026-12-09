@@ -382,6 +382,7 @@ export default async function (webRouter, privateApiRouter, publicApiRouter) {
       samlInitPath: _.get(Settings, ['saml', 'ukamf', 'initPath']),
       hasLinkUrlFeature: Features.hasFeature('link-url'),
       hasGithubSyncFeature: Features.hasFeature('github-sync'),
+      hasZoteroFeature: Features.hasFeature('zotero'),
       hasLinkedProjectFileFeature: Features.hasFeature('linked-project-file'),
       hasLinkedProjectOutputFileFeature: Features.hasFeature(
         'linked-project-output-file'
