@@ -1017,10 +1017,25 @@ module.exports = {
     tprFileViewRefreshButton: [],
     tprFileViewNotOriginalImporter: [],
     contactUsModal: [],
-    sourceEditorExtensions: [],
+    sourceEditorExtensions: [
+      Path.resolve(
+        __dirname,
+        '../modules/ai-assist/frontend/js/extensions/ai-assist-editor.ts'
+      ),
+    ],
     sourceEditorVisualExtensions: [],
-    sourceEditorComponents: [],
-    pdfLogEntryHeaderActionComponents: [],
+    sourceEditorComponents: [
+      Path.resolve(
+        __dirname,
+        '../modules/ai-assist/frontend/js/components/ai-assist-host.tsx'
+      ),
+    ],
+    pdfLogEntryHeaderActionComponents: [
+      Path.resolve(
+        __dirname,
+        '../modules/ai-assist/frontend/js/components/ai-fix-error-button.tsx'
+      ),
+    ],
     pdfLogEntryComponents: [],
     pdfLogEntriesComponents: [],
     pdfPreviewPromotions: [],
@@ -1121,9 +1136,19 @@ module.exports = {
     referenceSearchSetting: [],
     settingsModalEditorTabSections: [],
     settingsModalSpellcheckSections: [],
-    editorFloatingMenuActions: [],
+    editorFloatingMenuActions: [
+      Path.resolve(
+        __dirname,
+        '../modules/ai-assist/frontend/js/components/ai-floating-menu-action.tsx'
+      ),
+    ],
     referenceIndices: [],
-    railEntries: [],
+    railEntries: [
+      Path.resolve(
+        __dirname,
+        '../modules/ai-assist/frontend/js/components/ai-rail-entry.tsx'
+      ),
+    ],
     railPopovers: [],
     railActions: [],
     railModals: [],
@@ -1137,6 +1162,7 @@ module.exports = {
     'git-bridge',
     'github-sync',
     'zotero',
+    'ai-assist',
   ],
   viewIncludes: {},
 

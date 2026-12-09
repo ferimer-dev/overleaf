@@ -65,6 +65,8 @@ const Features = {
         return Boolean(Settings.enableGithubSync)
       case 'zotero':
         return Boolean(Settings.enableZotero)
+      case 'ai-assist':
+        return Boolean(Settings.enableAiAssist)
       case 'git-bridge':
         return Boolean(Settings.enableGitBridge)
       case 'oauth':

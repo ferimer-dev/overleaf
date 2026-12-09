@@ -16,6 +16,7 @@ export type ExposedSettings = {
   hasAffiliationsFeature: boolean
   hasGithubSyncFeature?: boolean
   hasZoteroFeature?: boolean
+  hasAiAssistFeature?: boolean
   hasLinkUrlFeature: boolean
   hasLinkedProjectFileFeature: boolean
   hasLinkedProjectOutputFileFeature: boolean
