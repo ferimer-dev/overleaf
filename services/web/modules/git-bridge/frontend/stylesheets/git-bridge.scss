@@ -1,0 +1,28 @@
+.git-bridge-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-02);
+  margin-bottom: var(--spacing-05);
+
+  code {
+    flex: 1;
+    padding: var(--spacing-03) var(--spacing-04);
+    border-radius: var(--border-radius-base);
+    background-color: var(--bg-light-secondary);
+    color: var(--content-primary);
+    word-break: break-all;
+  }
+}
+
+.git-tokens-table {
+  margin-top: var(--spacing-04);
+
+  caption {
+    caption-side: top;
+    font-weight: 600;
+  }
+
+  td {
+    vertical-align: middle;
+  }
+}
