@@ -46,7 +46,9 @@ function LinkingSection() {
   }[]
 
   const renderSyncSection =
-    getMeta('ol-isSaas') || getMeta('ol-gitBridgeEnabled')
+    getMeta('ol-isSaas') ||
+    getMeta('ol-gitBridgeEnabled') ||
+    getMeta('ol-ExposedSettings').hasGithubSyncFeature
 
   const allIntegrationLinkingWidgets = integrationLinkingWidgets.concat(
     oauth2ServerComponents
