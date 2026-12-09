@@ -619,7 +619,8 @@ if (
       .map(m => m.trim())
       .filter(m => m && m !== model),
     // context window, in tokens: Ollama's default is too small for documents
-    numCtx: parseNumber(process.env.OVERLEAF_OLLAMA_NUM_CTX, 8192),
+    // and for the chat with tools, which reads files of the project
+    numCtx: parseNumber(process.env.OVERLEAF_OLLAMA_NUM_CTX, 32768),
     temperature: parseNumber(
       process.env.OVERLEAF_OLLAMA_TEMPERATURE,
       undefined,
@@ -642,9 +643,20 @@ if (
       process.env.OVERLEAF_AI_ASSIST_MAX_CONTEXT_CHARS,
       6000
     ),
+    // chat: open document sent whole up to this size, and longest conversation
+    maxDocumentChars: parseNumber(
+      process.env.OVERLEAF_AI_ASSIST_MAX_DOCUMENT_CHARS,
+      60000
+    ),
+    maxConversationChars: parseNumber(
+      process.env.OVERLEAF_AI_ASSIST_MAX_CONVERSATION_CHARS,
+      120000
+    ),
+    // let the chat read and edit the files of the project (models with tools)
+    tools: process.env.OVERLEAF_AI_ASSIST_TOOLS !== 'false',
     requestsPerMinute: parseNumber(
       process.env.OVERLEAF_AI_ASSIST_REQUESTS_PER_MINUTE,
-      20
+      60
     ),
   }
 }

@@ -24,11 +24,13 @@ function _logError(err, context) {
 }
 
 async function getStatus(req, res) {
-  const { model, models } = _config()
+  const { model, models, maxDocumentChars, tools } = _config()
   res.json({
     enabled: true,
     model,
     models: [model, ...models.filter(m => m !== model)],
+    tools: tools !== false,
+    maxDocumentChars,
   })
 }
 
@@ -57,20 +59,33 @@ async function getHealth(req, res) {
 
 /**
  * Runs an assistant action and streams the answer as NDJSON lines:
- *   {"kind": "edit"|"answer"}   first line
+ *   {"kind": "edit"|"answer", "tools": bool}   first line
  *   {"text": "..."}             chunks of the answer
+ *   {"tool_calls": [{"name", "arguments"}]}   tools to run (chat)
  *   {"done": true}              end of the answer
  *   {"error": "code"}           when it fails after the first line
  */
 async function run(req, res) {
   const userId = SessionManager.getLoggedInUserId(req.session)
   const projectId = req.params.Project_id
-  const { maxInputChars, maxContextChars } = _config()
+  const config = _config()
+  const limits = {
+    maxInputChars: config.maxInputChars,
+    maxContextChars: config.maxContextChars,
+    maxConversationChars: config.maxConversationChars,
+    maxDocumentChars: config.maxDocumentChars,
+  }
 
   let prompt, model
   try {
-    prompt = buildPrompt(req.body, { maxInputChars, maxContextChars })
     model = _model(req.body.model)
+    // tools are only offered in the chat, to models that support them
+    const tools =
+      req.body.action === 'chat' &&
+      req.body.tools === true &&
+      config.tools !== false &&
+      (await OllamaClient.supportsTools(model))
+    prompt = buildPrompt(req.body, limits, { tools })
   } catch (err) {
     if (err instanceof AiAssistError) {
       return res.status(statusForCode(err.code)).json({ error: err.code })
@@ -87,6 +102,7 @@ async function run(req, res) {
   const stream = OllamaClient.chatStream({
     messages: prompt.messages,
     model,
+    tools: prompt.tools,
     signal: abortController.signal,
   })
 
@@ -115,12 +131,17 @@ async function run(req, res) {
     res.flush?.()
   }
 
-  send({ kind: prompt.kind })
+  const sendEvent = event => {
+    if (event.text) send({ text: event.text })
+    if (event.toolCalls) send({ tool_calls: event.toolCalls })
+  }
+
+  send({ kind: prompt.kind, tools: Boolean(prompt.tools) })
   try {
     if (!first.done) {
-      send({ text: first.value })
-      for await (const text of stream) {
-        send({ text })
+      sendEvent(first.value)
+      for await (const event of stream) {
+        sendEvent(event)
       }
     }
     send({ done: true })

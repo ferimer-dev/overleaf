@@ -20,7 +20,12 @@ export type AssistAction = EditAction | AnswerAction
 
 export type GenerateKind = 'table' | 'equation' | 'figure' | 'list' | 'any'
 
-export type ChatMessage = { role: 'user' | 'assistant'; content: string }
+export type ToolCall = { name: string; arguments: Record<string, unknown> }
+
+export type ChatMessage =
+  | { role: 'user'; content: string }
+  | { role: 'assistant'; content: string; tool_calls?: ToolCall[] }
+  | { role: 'tool'; content: string; tool_name: string }
 
 export type AssistRequest = {
   action: AssistAction
@@ -34,6 +39,7 @@ export type AssistRequest = {
   file?: string
   firstLine?: number
   messages?: ChatMessage[]
+  tools?: boolean
   model?: string
 }
 
@@ -41,6 +47,15 @@ export type AssistStatus = {
   enabled: boolean
   model: string
   models: string[]
+  tools: boolean
+  maxDocumentChars: number
+}
+
+export type AssistAnswer = {
+  text: string
+  toolCalls: ToolCall[]
+  // whether the server offered tools to the model
+  tools: boolean
 }
 
 export class AssistError extends Error {
@@ -85,7 +100,8 @@ export function setPreferredModel(model: string) {
 
 /**
  * Runs an assistant action. `onText` receives the whole answer so far each
- * time a chunk arrives. Resolves with the complete answer.
+ * time a chunk arrives. Resolves with the complete answer, and the tools that
+ * the model wants to call.
  */
 export async function runAssist(
   projectId: string,
@@ -94,7 +110,7 @@ export async function runAssist(
     signal,
     onText,
   }: { signal?: AbortSignal; onText?: (text: string) => void } = {}
-): Promise<string> {
+): Promise<AssistAnswer> {
   const model = request.model ?? getPreferredModel()
   let response: Response
   try {
@@ -141,11 +157,21 @@ export async function runAssist(
   let buffer = ''
   let answer = ''
   let done = false
+  let tools = false
+  const toolCalls: ToolCall[] = []
 
   const handleLine = (line: string) => {
     if (!line.trim()) return
     const event = JSON.parse(line)
     if (event.error) throw new AssistError(event.error)
+    if (event.kind) tools = Boolean(event.tools)
+    if (Array.isArray(event.tool_calls)) {
+      for (const call of event.tool_calls) {
+        if (call && typeof call.name === 'string') {
+          toolCalls.push({ name: call.name, arguments: call.arguments || {} })
+        }
+      }
+    }
     if (typeof event.text === 'string') {
       answer += event.text
       onText?.(answer)
@@ -167,7 +193,7 @@ export async function runAssist(
   if (!done) {
     throw new AssistError('incomplete')
   }
-  return answer
+  return { text: answer, toolCalls, tools }
 }
 
 export function errorCode(error: unknown) {

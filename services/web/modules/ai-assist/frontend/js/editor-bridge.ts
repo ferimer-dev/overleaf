@@ -39,9 +39,10 @@ export type SelectionInfo = {
  * before and after it.
  */
 export function getSelectionInfo(
-  view: EditorView | null = currentView,
+  viewArg?: EditorView | null,
   contextChars = 6000
 ): SelectionInfo | null {
+  const view = viewArg ?? currentView
   if (!view) return null
   const { from, to } = view.state.selection.main
   const doc = view.state.doc
@@ -63,8 +64,9 @@ export function replaceRange(
   to: number,
   expected: string,
   insert: string,
-  view: EditorView | null = currentView
+  viewArg?: EditorView | null
 ) {
+  const view = viewArg ?? currentView
   if (!view) return false
   const doc = view.state.doc
   if (to > doc.length || doc.sliceString(from, to) !== expected) {
@@ -89,9 +91,10 @@ export function replaceRange(
  */
 export function insertText(
   insert: string,
-  view: EditorView | null = currentView,
+  viewArg?: EditorView | null,
   pos?: number
 ) {
+  const view = viewArg ?? currentView
   if (!view) return false
   const { from, to } =
     pos === undefined ? view.state.selection.main : { from: pos, to: pos }
@@ -111,8 +114,9 @@ export function insertText(
 export function insertAfterLine(
   insert: string,
   pos: number,
-  view: EditorView | null = currentView
+  viewArg?: EditorView | null
 ) {
+  const view = viewArg ?? currentView
   if (!view) return false
   const line = view.state.doc.lineAt(Math.min(pos, view.state.doc.length))
   return insertText('\n' + insert, view, line.to)
@@ -127,8 +131,9 @@ export function replaceSnippet(
   original: string,
   replacement: string,
   nearLine = 1,
-  view: EditorView | null = currentView
+  viewArg?: EditorView | null
 ) {
+  const view = viewArg ?? currentView
   if (!view || !original) return false
   const doc = view.state.doc
   const text = doc.toString()

@@ -15,8 +15,16 @@ async function rejection(promise) {
 
 async function collect(iterator) {
   const chunks = []
-  for await (const chunk of iterator) chunks.push(chunk)
+  for await (const event of iterator) {
+    if (event.text) chunks.push(event.text)
+  }
   return chunks
+}
+
+async function events(iterator) {
+  const result = []
+  for await (const event of iterator) result.push(event)
+  return result
 }
 
 function ndjson(events, { split = false } = {}) {
@@ -164,6 +172,59 @@ describe('OllamaClient', function () {
         ])
       const err = await rejection(collect(client.chatStream({ messages: [] })))
       expect(err.code).to.equal('ollama_error')
+    })
+
+    it('sends the tools and returns the tool calls of the model', async function () {
+      const tools = [{ type: 'function', function: { name: 'read_file' } }]
+      handler = () =>
+        ndjson([
+          {
+            message: {
+              content: '',
+              tool_calls: [
+                {
+                  id: 'call_1',
+                  function: {
+                    index: 0,
+                    name: 'read_file',
+                    arguments: { path: 'main.tex' },
+                  },
+                },
+                { function: { name: 'list_files', arguments: '{}' } },
+              ],
+            },
+            done: false,
+          },
+          { message: { content: '' }, done: true },
+        ])
+      const result = await events(client.chatStream({ messages: [], tools }))
+      expect(requests[0].body.tools).to.deep.equal(tools)
+      expect(result).to.deep.equal([
+        {
+          toolCalls: [
+            { name: 'read_file', arguments: { path: 'main.tex' } },
+            { name: 'list_files', arguments: {} },
+          ],
+        },
+      ])
+    })
+  })
+
+  describe('supportsTools', function () {
+    it('reads the capabilities of the model, once', async function () {
+      handler = () =>
+        new Response(JSON.stringify({ capabilities: ['completion', 'tools'] }))
+      expect(await client.supportsTools('gemma4')).to.equal(true)
+      expect(await client.supportsTools('gemma4')).to.equal(true)
+      expect(requests).to.have.length(1)
+      expect(requests[0].url.pathname).to.equal('/api/show')
+      expect(requests[0].body).to.deep.equal({ model: 'gemma4' })
+    })
+
+    it('is false for models without tools', async function () {
+      handler = () =>
+        new Response(JSON.stringify({ capabilities: ['completion'] }))
+      expect(await client.supportsTools('gemma3')).to.equal(false)
     })
   })
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useProjectContext } from '@/shared/context/project-context'
-import { AssistRequest, errorCode, runAssist } from '../api'
+import { AssistRequest, ToolCall, errorCode, runAssist } from '../api'
 
 export type AssistRunState = {
   status: 'idle' | 'running' | 'done' | 'error'
@@ -11,6 +11,8 @@ export type AssistRunState = {
 
 export type AssistRunResult = {
   text: string
+  toolCalls: ToolCall[]
+  tools: boolean
   error?: string
   aborted?: boolean
 }
@@ -42,7 +44,7 @@ export function useAssistRun() {
       setState({ status: 'running', text: '', request })
       let partial = ''
       try {
-        const text = await runAssist(projectId, request, {
+        const answer = await runAssist(projectId, request, {
           signal: abortController.signal,
           onText: text => {
             partial = text
@@ -52,16 +54,16 @@ export function useAssistRun() {
           },
         })
         if (!abortController.signal.aborted) {
-          setState({ status: 'done', text, request })
+          setState({ status: 'done', text: answer.text, request })
         }
-        return { text }
+        return answer
       } catch (err) {
         if (abortController.signal.aborted) {
-          return { text: partial, aborted: true }
+          return { text: partial, toolCalls: [], tools: false, aborted: true }
         }
         const error = errorCode(err)
         setState(state => ({ ...state, status: 'error', error }))
-        return { text: partial, error }
+        return { text: partial, toolCalls: [], tools: false, error }
       } finally {
         if (abortRef.current === abortController) {
           abortRef.current = null

@@ -71,6 +71,7 @@ describe('AiAssistController', function () {
           calls.push(params)
           return stream(params)
         },
+        supportsTools: async model => model !== 'qwen3:8b',
       },
     }))
     controller = (await import(MODULE_PATH)).default
@@ -90,15 +91,15 @@ describe('AiAssistController', function () {
 
   it('streams the answer as NDJSON', async function () {
     stream = async function* () {
-      yield 'Hello'
-      yield ' world'
+      yield { text: 'Hello' }
+      yield { text: ' world' }
     }
     const res = await run({ action: 'improve', text: 'hi' })
     expect(res.statusCode).to.equal(200)
     expect(res.headers['content-type']).to.contain('application/x-ndjson')
     expect(res.headers['x-accel-buffering']).to.equal('no')
     expect(res.lines()).to.deep.equal([
-      { kind: 'edit' },
+      { kind: 'edit', tools: false },
       { text: 'Hello' },
       { text: ' world' },
       { done: true },
@@ -106,9 +107,42 @@ describe('AiAssistController', function () {
     expect(calls[0].model).to.equal('llama3.1:8b')
   })
 
+  it('offers tools in the chat and streams the tool calls', async function () {
+    stream = async function* () {
+      yield { text: 'Let me read it.' }
+      yield { toolCalls: [{ name: 'read_file', arguments: { path: 'a.tex' } }] }
+    }
+    const res = await run({
+      action: 'chat',
+      tools: true,
+      messages: [{ role: 'user', content: 'fix a.tex' }],
+    })
+    expect(calls[0].tools.map(t => t.function.name)).to.include('edit_file')
+    expect(res.lines()).to.deep.equal([
+      { kind: 'answer', tools: true },
+      { text: 'Let me read it.' },
+      { tool_calls: [{ name: 'read_file', arguments: { path: 'a.tex' } }] },
+      { done: true },
+    ])
+  })
+
+  it('does not offer tools to models without them', async function () {
+    stream = async function* () {
+      yield { text: 'ok' }
+    }
+    const res = await run({
+      action: 'chat',
+      tools: true,
+      model: 'qwen3:8b',
+      messages: [{ role: 'user', content: 'hi' }],
+    })
+    expect(calls[0].tools).to.equal(undefined)
+    expect(res.lines()[0]).to.deep.equal({ kind: 'answer', tools: false })
+  })
+
   it('uses an allowed model chosen by the user', async function () {
     stream = async function* () {
-      yield 'ok'
+      yield { text: 'ok' }
     }
     await run({ action: 'improve', text: 'hi', model: 'qwen3:8b' })
     expect(calls[0].model).to.equal('qwen3:8b')
@@ -137,13 +171,13 @@ describe('AiAssistController', function () {
 
   it('sends the error in the stream when Ollama fails while answering', async function () {
     stream = async function* () {
-      yield 'partial'
+      yield { text: 'partial' }
       throw new AiAssistError('ollama_error')
     }
     const res = await run({ action: 'improve', text: 'hi' })
     expect(res.statusCode).to.equal(200)
     expect(res.lines()).to.deep.equal([
-      { kind: 'edit' },
+      { kind: 'edit', tools: false },
       { text: 'partial' },
       { error: 'ollama_error' },
     ])
@@ -153,7 +187,7 @@ describe('AiAssistController', function () {
     let signal
     stream = async function* (params) {
       signal = params.signal
-      yield 'first'
+      yield { text: 'first' }
       await new Promise(resolve => signal.addEventListener('abort', resolve))
       const err = new Error('aborted')
       err.name = 'AbortError'
@@ -172,6 +206,9 @@ describe('AiAssistController', function () {
     res.emit('close')
     await res.ended
     expect(signal.aborted).to.equal(true)
-    expect(res.lines()).to.deep.equal([{ kind: 'edit' }, { text: 'first' }])
+    expect(res.lines()).to.deep.equal([
+      { kind: 'edit', tools: false },
+      { text: 'first' },
+    ])
   })
 })

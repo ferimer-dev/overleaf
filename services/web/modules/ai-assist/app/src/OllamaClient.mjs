@@ -143,15 +143,18 @@ async function* _ndjson(body) {
 }
 
 /**
- * Streams the answer of the model, as text chunks.
+ * Streams the answer of the model, as events:
+ *   {text: string}           chunks of the answer
+ *   {toolCalls: Array<{name: string, arguments: Object}>}
  *
  * @param {Object} params
- * @param {Array<{role: string, content: string}>} params.messages
+ * @param {Array<Object>} params.messages Ollama chat messages
  * @param {string} [params.model]
  * @param {AbortSignal} [params.signal]
  * @param {Object} [params.options] Ollama model options (temperature...)
+ * @param {Array<Object>} [params.tools] tool definitions (function calling)
  */
-async function* chatStream({ messages, model, signal, options = {} }) {
+async function* chatStream({ messages, model, signal, options = {}, tools }) {
   const config = _config()
   const body = {
     model: model || config.model,
@@ -165,6 +168,7 @@ async function* chatStream({ messages, model, signal, options = {} }) {
       ...options,
     },
   }
+  if (tools?.length) body.tools = tools
   if (config.think != null) body.think = config.think
   if (config.keepAlive) body.keep_alive = config.keepAlive
 
@@ -179,11 +183,32 @@ async function* chatStream({ messages, model, signal, options = {} }) {
       throw new AiAssistError('ollama_error', event.error)
     }
     const text = filter.push(event.message?.content || '')
-    if (text) yield text
+    if (text) yield { text }
+    const toolCalls = event.message?.tool_calls
+    if (Array.isArray(toolCalls) && toolCalls.length > 0) {
+      yield {
+        toolCalls: toolCalls.map(call => ({
+          name: call.function?.name,
+          arguments: _arguments(call.function?.arguments),
+        })),
+      }
+    }
     if (event.done) break
   }
   const rest = filter.flush()
-  if (rest) yield rest
+  if (rest) yield { text: rest }
+}
+
+function _arguments(value) {
+  if (typeof value === 'string') {
+    // some models send the arguments as a JSON string
+    try {
+      return JSON.parse(value)
+    } catch {
+      return {}
+    }
+  }
+  return value && typeof value === 'object' ? value : {}
 }
 
 /**
@@ -195,4 +220,42 @@ async function listModels({ signal } = {}) {
   return models.map(m => m.name)
 }
 
-export default { chatStream, listModels }
+const CAPABILITIES_TTL = 10 * 60 * 1000
+const capabilitiesCache = new Map()
+
+/**
+ * Capabilities of a model ('completion', 'tools', 'thinking'...), cached.
+ */
+async function getCapabilities(model, { signal } = {}) {
+  const name = model || _config().model
+  const cached = capabilitiesCache.get(name)
+  if (cached && cached.expires > Date.now()) {
+    return cached.capabilities
+  }
+  const response = await _request('/api/show', {
+    method: 'POST',
+    body: { model: name },
+    signal,
+    timeout: 10000,
+  })
+  const { capabilities = [] } = await response.json()
+  capabilitiesCache.set(name, {
+    capabilities,
+    expires: Date.now() + CAPABILITIES_TTL,
+  })
+  return capabilities
+}
+
+async function supportsTools(model, options) {
+  try {
+    return (await getCapabilities(model, options)).includes('tools')
+  } catch (err) {
+    if (err instanceof AiAssistError && err.code !== 'model_not_found') {
+      // older Ollama versions do not report capabilities: try with tools
+      return true
+    }
+    throw err
+  }
+}
+
+export default { chatStream, listModels, getCapabilities, supportsTools }

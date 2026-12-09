@@ -1042,7 +1042,12 @@ module.exports = {
     diagnosticActions: [],
     sourceEditorCompletionSources: [],
     sourceEditorSymbolPalette: [],
-    sourceEditorToolbarStartButtons: [],
+    sourceEditorToolbarStartButtons: [
+      Path.resolve(
+        __dirname,
+        '../modules/ai-assist/frontend/js/components/ai-toolbar-button.tsx'
+      ),
+    ],
     sourceEditorToolbarButtonGroups: [],
     sourceEditorToolbarComponents: [],
     sourceEditorToolbarEndButtons: [],

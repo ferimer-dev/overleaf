@@ -97,6 +97,107 @@ describe('AiAssistPrompts', function () {
     expect(prompt.messages[0].content).to.contain('<selection>\nsel\n')
   })
 
+  it('sends the whole open document in chat when it fits', function () {
+    const limits = { ...LIMITS, maxDocumentChars: 1000 }
+    const whole = buildPrompt(
+      {
+        action: 'chat',
+        messages: [{ role: 'user', content: 'hi' }],
+        before: 'a'.repeat(300),
+        after: 'b'.repeat(300),
+        file: 'main.tex',
+      },
+      limits
+    ).messages[0].content
+    expect(whole).to.contain('This is its whole content')
+    expect(whole).to.contain('a'.repeat(300) + '<<<CURSOR>>>' + 'b'.repeat(300))
+
+    const part = buildPrompt(
+      {
+        action: 'chat',
+        messages: [{ role: 'user', content: 'hi' }],
+        before: 'a'.repeat(800),
+        after: 'b'.repeat(800),
+      },
+      limits,
+      { tools: true }
+    ).messages[0].content
+    expect(part).to.contain('the file is longer: read it with read_file')
+  })
+
+  it('offers tools and keeps tool calls and results in chat', function () {
+    const messages = [
+      { role: 'user', content: 'fix it' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [{ name: 'read_file', arguments: { path: 'a.tex' } }],
+      },
+      { role: 'tool', tool_name: 'read_file', content: '1| hello' },
+    ]
+    const prompt = buildPrompt({ action: 'chat', messages }, LIMITS, {
+      tools: true,
+    })
+    expect(prompt.tools.map(t => t.function.name)).to.deep.equal([
+      'list_files',
+      'read_file',
+      'search_project',
+      'edit_file',
+      'create_file',
+    ])
+    expect(prompt.messages[0].content).to.contain('edit_file')
+    expect(prompt.messages.at(-1).role).to.equal('system')
+    expect(prompt.messages.at(-1).content).to.contain('Remember')
+    expect(prompt.messages.slice(1, -1)).to.deep.equal([
+      { role: 'user', content: 'fix it' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          { function: { name: 'read_file', arguments: { path: 'a.tex' } } },
+        ],
+      },
+      { role: 'tool', tool_name: 'read_file', content: '1| hello' },
+    ])
+
+    // without tools, they are left out
+    const plain = buildPrompt(
+      {
+        action: 'chat',
+        messages: [...messages, { role: 'user', content: 'and now?' }],
+      },
+      LIMITS
+    )
+    expect(plain.tools).to.equal(undefined)
+    expect(plain.messages.slice(1).map(m => m.role)).to.deep.equal([
+      'user',
+      'user',
+    ])
+  })
+
+  it('rejects unknown tools in the conversation', function () {
+    expect(
+      error(() =>
+        buildPrompt(
+          {
+            action: 'chat',
+            messages: [
+              { role: 'user', content: 'x' },
+              {
+                role: 'assistant',
+                content: '',
+                tool_calls: [{ name: 'rm_rf', arguments: {} }],
+              },
+              { role: 'tool', tool_name: 'rm_rf', content: 'x' },
+            ],
+          },
+          LIMITS,
+          { tools: true }
+        )
+      )
+    ).to.equal('invalid_request')
+  })
+
   it('rejects invalid requests', function () {
     expect(error(() => buildPrompt({ action: 'nope' }, LIMITS))).to.equal(
       'invalid_request'
