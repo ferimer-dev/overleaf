@@ -595,6 +595,72 @@ if (
     .concat('zotero')
 }
 
+// AI assistant with Ollama (modules/ai-assist)
+// --------------------------------------------
+// The editor sends the selected text (and some context around it) to an
+// Ollama server: https://ollama.com
+if (
+  process.env.OVERLEAF_AI_ASSIST_ENABLED !== 'false' &&
+  process.env.OVERLEAF_OLLAMA_URL
+) {
+  const parseNumber = (value, fallback, parse = parseInt) => {
+    const number = parse(value, 10)
+    return Number.isFinite(number) ? number : fallback
+  }
+  const model = process.env.OVERLEAF_OLLAMA_MODEL || 'llama3.1:8b'
+  settings.enableAiAssist = true
+  settings.aiAssist = {
+    ollamaUrl: process.env.OVERLEAF_OLLAMA_URL,
+    ollamaApiKey: process.env.OVERLEAF_OLLAMA_API_KEY,
+    model,
+    // other models that users can choose in the editor
+    models: (process.env.OVERLEAF_OLLAMA_MODELS || '')
+      .split(',')
+      .map(m => m.trim())
+      .filter(m => m && m !== model),
+    // context window, in tokens: Ollama's default is too small for documents
+    // and for the chat with tools, which reads files of the project
+    numCtx: parseNumber(process.env.OVERLEAF_OLLAMA_NUM_CTX, 32768),
+    temperature: parseNumber(
+      process.env.OVERLEAF_OLLAMA_TEMPERATURE,
+      undefined,
+      parseFloat
+    ),
+    // reasoning models: 'true' / 'false', unset to use the model's default
+    think:
+      process.env.OVERLEAF_OLLAMA_THINK === undefined ||
+      process.env.OVERLEAF_OLLAMA_THINK === ''
+        ? undefined
+        : process.env.OVERLEAF_OLLAMA_THINK === 'true',
+    keepAlive: process.env.OVERLEAF_OLLAMA_KEEP_ALIVE,
+    requestTimeout:
+      parseNumber(process.env.OVERLEAF_OLLAMA_TIMEOUT, 300) * 1000,
+    maxInputChars: parseNumber(
+      process.env.OVERLEAF_AI_ASSIST_MAX_INPUT_CHARS,
+      12000
+    ),
+    maxContextChars: parseNumber(
+      process.env.OVERLEAF_AI_ASSIST_MAX_CONTEXT_CHARS,
+      6000
+    ),
+    // chat: open document sent whole up to this size, and longest conversation
+    maxDocumentChars: parseNumber(
+      process.env.OVERLEAF_AI_ASSIST_MAX_DOCUMENT_CHARS,
+      60000
+    ),
+    maxConversationChars: parseNumber(
+      process.env.OVERLEAF_AI_ASSIST_MAX_CONVERSATION_CHARS,
+      120000
+    ),
+    // let the chat read and edit the files of the project (models with tools)
+    tools: process.env.OVERLEAF_AI_ASSIST_TOOLS !== 'false',
+    requestsPerMinute: parseNumber(
+      process.env.OVERLEAF_AI_ASSIST_REQUESTS_PER_MINUTE,
+      60
+    ),
+  }
+}
+
 if (
   !settings.trustedProxyIps.includes('loopback') &&
   !settings.trustedProxyIps.includes('localhost') &&
