@@ -63,6 +63,8 @@ const Features = {
         return Boolean(Settings.disableLinkSharing) === false
       case 'github-sync':
         return Boolean(Settings.enableGithubSync)
+      case 'zotero':
+        return Boolean(Settings.enableZotero)
       case 'git-bridge':
         return Boolean(Settings.enableGitBridge)
       case 'oauth':

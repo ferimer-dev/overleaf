@@ -989,7 +989,12 @@ module.exports = {
     //
     // Restart webpack after making changes.
     //
-    createFileModes: [],
+    createFileModes: [
+      Path.resolve(
+        __dirname,
+        '../modules/zotero/frontend/js/components/zotero-create-file-mode.tsx'
+      ),
+    ],
     devToolbar: [],
     dsNavLibraryLink: [],
     trashPageTabs: [],
@@ -997,8 +1002,18 @@ module.exports = {
     gitBridge: [],
     publishModalDropdownButton: [],
     publishModalToolbarButton: [],
-    tprFileViewInfo: [],
-    tprFileViewRefreshError: [],
+    tprFileViewInfo: [
+      Path.resolve(
+        __dirname,
+        '../modules/zotero/frontend/js/components/zotero-file-view-info.tsx'
+      ),
+    ],
+    tprFileViewRefreshError: [
+      Path.resolve(
+        __dirname,
+        '../modules/zotero/frontend/js/components/zotero-file-view-refresh-error.tsx'
+      ),
+    ],
     tprFileViewRefreshButton: [],
     tprFileViewNotOriginalImporter: [],
     contactUsModal: [],
@@ -1032,7 +1047,12 @@ module.exports = {
         '../modules/github-sync/frontend/js/components/github-linking-widget.tsx'
       ),
     ],
-    referenceLinkingWidgets: [],
+    referenceLinkingWidgets: [
+      Path.resolve(
+        __dirname,
+        '../modules/zotero/frontend/js/components/zotero-linking-widget.tsx'
+      ),
+    ],
     importProjectFromGithubModalWrapper: [
       Path.resolve(
         __dirname,
@@ -1116,6 +1136,7 @@ module.exports = {
     'user-activate',
     'git-bridge',
     'github-sync',
+    'zotero',
   ],
   viewIncludes: {},
 

@@ -549,6 +549,52 @@ if (
   }
 }
 
+// Zotero (modules/zotero)
+// -----------------------
+// Users link their account with OAuth (needs a Zotero OAuth application,
+// https://www.zotero.org/oauth/apps, with the callback url
+// <OVERLEAF_SITE_URL>/zotero/oauth/callback) or by pasting a Zotero API key.
+if (
+  process.env.OVERLEAF_ZOTERO_ENABLED === 'true' ||
+  (process.env.OVERLEAF_ZOTERO_ENABLED !== 'false' &&
+    process.env.OVERLEAF_ZOTERO_CLIENT_KEY)
+) {
+  const tokenSecret =
+    process.env.OVERLEAF_ZOTERO_TOKEN_SECRET ||
+    process.env.OVERLEAF_SESSION_SECRET
+  if (!tokenSecret) {
+    throw new Error(
+      'Zotero needs OVERLEAF_ZOTERO_TOKEN_SECRET (or OVERLEAF_SESSION_SECRET) to encrypt API keys'
+    )
+  }
+  if (
+    Boolean(process.env.OVERLEAF_ZOTERO_CLIENT_KEY) !==
+    Boolean(process.env.OVERLEAF_ZOTERO_CLIENT_SECRET)
+  ) {
+    throw new Error(
+      'Zotero OAuth needs both OVERLEAF_ZOTERO_CLIENT_KEY and OVERLEAF_ZOTERO_CLIENT_SECRET'
+    )
+  }
+  settings.enableZotero = true
+  settings.zotero = {
+    clientKey: process.env.OVERLEAF_ZOTERO_CLIENT_KEY,
+    clientSecret: process.env.OVERLEAF_ZOTERO_CLIENT_SECRET,
+    apiUrl: process.env.OVERLEAF_ZOTERO_API_URL || 'https://api.zotero.org',
+    webUrl: process.env.OVERLEAF_ZOTERO_URL || 'https://www.zotero.org',
+    maxItems: parseInt(process.env.OVERLEAF_ZOTERO_MAX_ITEMS, 10) || 20000,
+    tokenEncryptor: {
+      cipherLabel: 'zotero-v3',
+      cipherPasswords: { 'zotero-v3': tokenSecret },
+    },
+  }
+  settings.enabledLinkedFileTypes = (
+    process.env.ENABLED_LINKED_FILE_TYPES || ''
+  )
+    .split(',')
+    .filter(Boolean)
+    .concat('zotero')
+}
+
 if (
   !settings.trustedProxyIps.includes('loopback') &&
   !settings.trustedProxyIps.includes('localhost') &&
