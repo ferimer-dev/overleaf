@@ -511,6 +511,44 @@ if (process.env.GIT_BRIDGE_ENABLED === 'true') {
   }
 }
 
+// GitHub synchronisation (modules/github-sync)
+// --------------------------------------------
+// Needs a GitHub OAuth App with the callback url
+// <OVERLEAF_SITE_URL>/github-sync/callback
+if (
+  process.env.OVERLEAF_GITHUB_SYNC_ENABLED === 'true' ||
+  (process.env.OVERLEAF_GITHUB_SYNC_ENABLED !== 'false' &&
+    process.env.OVERLEAF_GITHUB_CLIENT_ID)
+) {
+  const clientId = process.env.OVERLEAF_GITHUB_CLIENT_ID
+  const clientSecret = process.env.OVERLEAF_GITHUB_CLIENT_SECRET
+  const tokenSecret =
+    process.env.OVERLEAF_GITHUB_TOKEN_SECRET ||
+    process.env.OVERLEAF_SESSION_SECRET
+  if (!clientId || !clientSecret) {
+    throw new Error(
+      'GitHub sync needs OVERLEAF_GITHUB_CLIENT_ID and OVERLEAF_GITHUB_CLIENT_SECRET'
+    )
+  }
+  if (!tokenSecret) {
+    throw new Error(
+      'GitHub sync needs OVERLEAF_GITHUB_TOKEN_SECRET (or OVERLEAF_SESSION_SECRET) to encrypt tokens'
+    )
+  }
+  settings.enableGithubSync = true
+  settings.githubSync = {
+    clientId,
+    clientSecret,
+    scopes: process.env.OVERLEAF_GITHUB_SCOPES || 'repo read:org',
+    webUrl: process.env.OVERLEAF_GITHUB_URL || 'https://github.com',
+    apiUrl: process.env.OVERLEAF_GITHUB_API_URL || 'https://api.github.com',
+    tokenEncryptor: {
+      cipherLabel: 'githubsync-v3',
+      cipherPasswords: { 'githubsync-v3': tokenSecret },
+    },
+  }
+}
+
 if (
   !settings.trustedProxyIps.includes('loopback') &&
   !settings.trustedProxyIps.includes('localhost') &&

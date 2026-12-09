@@ -1027,10 +1027,24 @@ module.exports = {
         __dirname,
         '../modules/git-bridge/frontend/js/components/git-tokens-widget.tsx'
       ),
+      Path.resolve(
+        __dirname,
+        '../modules/github-sync/frontend/js/components/github-linking-widget.tsx'
+      ),
     ],
     referenceLinkingWidgets: [],
-    importProjectFromGithubModalWrapper: [],
-    importProjectFromGithubMenu: [],
+    importProjectFromGithubModalWrapper: [
+      Path.resolve(
+        __dirname,
+        '../modules/github-sync/frontend/js/components/import-from-github-modal.tsx'
+      ),
+    ],
+    importProjectFromGithubMenu: [
+      Path.resolve(
+        __dirname,
+        '../modules/github-sync/frontend/js/components/import-from-github-menu.tsx'
+      ),
+    ],
     editorLeftMenuSync: [],
     editorLeftMenuManageTemplate: [],
     menubarExtraComponents: [],
@@ -1079,6 +1093,10 @@ module.exports = {
         __dirname,
         '../modules/git-bridge/frontend/js/components/git-bridge-integration-card.tsx'
       ),
+      Path.resolve(
+        __dirname,
+        '../modules/github-sync/frontend/js/components/github-integration-card.tsx'
+      ),
     ],
     referenceSearchSetting: [],
     settingsModalEditorTabSections: [],
@@ -1097,6 +1115,7 @@ module.exports = {
     'server-ce-scripts',
     'user-activate',
     'git-bridge',
+    'github-sync',
   ],
   viewIncludes: {},
 

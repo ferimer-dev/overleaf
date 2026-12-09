@@ -14,6 +14,7 @@ export type ExposedSettings = {
   gaToken?: string
   gaTokenV4?: string
   hasAffiliationsFeature: boolean
+  hasGithubSyncFeature?: boolean
   hasLinkUrlFeature: boolean
   hasLinkedProjectFileFeature: boolean
   hasLinkedProjectOutputFileFeature: boolean
