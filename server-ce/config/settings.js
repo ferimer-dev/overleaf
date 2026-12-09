@@ -488,6 +488,29 @@ switch (process.env.OVERLEAF_FILESTORE_BACKEND) {
 
 settings.converter = process.env.CONVERTER || 'pdftocairo'
 
+// Git integration (git-bridge)
+// ----------------------------
+// The git-bridge runs as a separate container (see services/git-bridge),
+// reachable from this container at GIT_BRIDGE_HOST:GIT_BRIDGE_PORT. Nginx
+// proxies /git/ to it, see server-ce/init_scripts/210_git_bridge_nginx.sh.
+if (process.env.GIT_BRIDGE_ENABLED === 'true') {
+  const gitBridgeHost = process.env.GIT_BRIDGE_HOST || 'git-bridge'
+  const gitBridgePort = process.env.GIT_BRIDGE_PORT || '8000'
+  settings.enableGitBridge = true
+  settings.apis.gitBridge = {
+    url: `http://${gitBridgeHost}:${gitBridgePort}`,
+  }
+  settings.gitBridgePublicBaseUrl =
+    process.env.OVERLEAF_GIT_BRIDGE_PUBLIC_BASE_URL ||
+    `${siteUrl.replace(/\/+$/, '')}/git`
+  settings.gitBridge = {
+    maxTokensPerUser:
+      parseInt(process.env.GIT_BRIDGE_MAX_TOKENS_PER_USER, 10) || 10,
+    tokenLifetimeDays:
+      parseInt(process.env.GIT_BRIDGE_TOKEN_LIFETIME_DAYS, 10) || 365,
+  }
+}
+
 if (
   !settings.trustedProxyIps.includes('loopback') &&
   !settings.trustedProxyIps.includes('localhost') &&

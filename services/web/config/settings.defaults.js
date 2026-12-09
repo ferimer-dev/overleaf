@@ -1022,7 +1022,12 @@ module.exports = {
     pythonRunner: [],
     langFeedbackLinkingWidgets: [],
     labsExperiments: [],
-    integrationLinkingWidgets: [],
+    integrationLinkingWidgets: [
+      Path.resolve(
+        __dirname,
+        '../modules/git-bridge/frontend/js/components/git-tokens-widget.tsx'
+      ),
+    ],
     referenceLinkingWidgets: [],
     importProjectFromGithubModalWrapper: [],
     importProjectFromGithubMenu: [],
@@ -1069,7 +1074,12 @@ module.exports = {
         '../modules/full-project-search/frontend/js/components/full-project-search.tsx'
       ),
     ],
-    integrationPanelComponents: [],
+    integrationPanelComponents: [
+      Path.resolve(
+        __dirname,
+        '../modules/git-bridge/frontend/js/components/git-bridge-integration-card.tsx'
+      ),
+    ],
     referenceSearchSetting: [],
     settingsModalEditorTabSections: [],
     settingsModalSpellcheckSections: [],
@@ -1086,6 +1096,7 @@ module.exports = {
     'launchpad',
     'server-ce-scripts',
     'user-activate',
+    'git-bridge',
   ],
   viewIncludes: {},
 
