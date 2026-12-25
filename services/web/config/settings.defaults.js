@@ -1168,6 +1168,7 @@ module.exports = {
     'github-sync',
     'zotero',
     'ai-assist',
+    'track-changes',
   ],
   viewIncludes: {},
 

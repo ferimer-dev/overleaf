@@ -595,6 +595,13 @@ if (
     .concat('zotero')
 }
 
+// Track changes and comments (modules/track-changes)
+// --------------------------------------------------
+// Review panel: comments, tracked changes, accept / reject. On by default.
+if (process.env.OVERLEAF_TRACK_CHANGES_ENABLED === 'false') {
+  settings.trackChanges = { enabled: false }
+}
+
 // AI assistant with Ollama (modules/ai-assist)
 // --------------------------------------------
 // The editor sends the selected text (and some context around it) to an

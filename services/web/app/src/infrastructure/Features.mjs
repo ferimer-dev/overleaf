@@ -8,7 +8,8 @@ const symbolPaletteModuleAvailable =
   Settings.moduleImportSequence?.includes('symbol-palette')
 
 const trackChangesModuleAvailable =
-  Settings.moduleImportSequence?.includes('track-changes')
+  Settings.moduleImportSequence?.includes('track-changes') &&
+  Settings.trackChanges?.enabled !== false
 
 /**
  * @typedef {Object} Settings
