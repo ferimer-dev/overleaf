@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
 import RegisterForm from './register-form'
+import UsersList from './users-list'
 import OLRow from '@/shared/components/ol/ol-row'
 import OLCol from '@/shared/components/ol/ol-col'
 import OLCard from '@/shared/components/ol/ol-card'
@@ -11,6 +12,15 @@ function UserActivateRegister() {
   const [failedEmails, setFailedEmails] = useState([])
   const [registerError, setRegisterError] = useState(false)
   const [registrationSuccess, setRegistrationSuccess] = useState(false)
+  const [usersListVersion, setUsersListVersion] = useState(0)
+
+  function handleRegisteredEmails(registeredEmails) {
+    setEmails(registeredEmails)
+    if (registeredEmails.length > 0) {
+      // Remount the list, so that it shows the newest users again
+      setUsersListVersion(version => version + 1)
+    }
+  }
 
   return (
     <OLRow>
@@ -21,7 +31,7 @@ function UserActivateRegister() {
           </div>
           <RegisterForm
             setRegistrationSuccess={setRegistrationSuccess}
-            setEmails={setEmails}
+            setEmails={handleRegisteredEmails}
             setRegisterError={setRegisterError}
             setFailedEmails={setFailedEmails}
           />
@@ -35,6 +45,9 @@ function UserActivateRegister() {
               <DisplayEmailsList emails={emails} />
             </>
           ) : null}
+        </OLCard>
+        <OLCard className="mt-4">
+          <UsersList key={usersListVersion} />
         </OLCard>
       </OLCol>
     </OLRow>

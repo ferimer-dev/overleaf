@@ -26,5 +26,10 @@ export default {
       AuthorizationMiddleware.ensureUserIsSiteAdmin,
       UserActivateController.register
     )
+    webRouter.get(
+      '/admin/users',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      UserActivateController.listUsers
+    )
   },
 }

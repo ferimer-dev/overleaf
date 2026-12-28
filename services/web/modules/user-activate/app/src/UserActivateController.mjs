@@ -1,5 +1,6 @@
 import Path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import UserListManager from './UserListManager.mjs'
 import UserGetter from '../../../../app/src/Features/User/UserGetter.mjs'
 import UserRegistrationHandler from '../../../../app/src/Features/User/UserRegistrationHandler.mjs'
 import ErrorController from '../../../../app/src/Features/Errors/ErrorController.mjs'
@@ -32,6 +33,18 @@ async function register(req, res, next) {
     email: user.email,
     setNewPasswordUrl,
   })
+}
+
+const listUsersSchema = z.object({
+  query: z.object({
+    search: z.string().trim().max(254).default(''),
+    page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  }),
+})
+
+async function listUsers(req, res) {
+  const { query } = parseReq(req, listUsersSchema)
+  res.json(await UserListManager.promises.listUsers(query))
 }
 
 const activateAccountPageSchema = z.object({
@@ -98,5 +111,6 @@ async function activateAccountPage(req, res, next) {
 export default {
   registerNewUser,
   register: expressify(register),
+  listUsers: expressify(listUsers),
   activateAccountPage: expressify(activateAccountPage),
 }

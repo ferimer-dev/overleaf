@@ -30,6 +30,12 @@ describe('UserActivateController', function () {
       },
     }
 
+    ctx.UserListManager = { promises: { listUsers: sinon.stub() } }
+
+    vi.doMock('../../../app/src/UserListManager.mjs', () => ({
+      default: ctx.UserListManager,
+    }))
+
     vi.doMock('../../../../../app/src/Features/User/UserGetter.mjs', () => ({
       default: ctx.UserGetter,
     }))
@@ -195,5 +201,44 @@ describe('UserActivateController', function () {
       await ctx.UserActivateController.register(ctx.req, ctx.res)
       ctx.res.sendStatus.calledWith(422).should.equal(true)
     })
+  })
+
+  describe('listUsers', function () {
+    beforeEach(function (ctx) {
+      ctx.result = { users: [], total: 0, page: 1, pageSize: 25 }
+      ctx.UserListManager.promises.listUsers.resolves(ctx.result)
+    })
+
+    it('should default to the first page without a search', async function (ctx) {
+      await ctx.UserActivateController.listUsers(ctx.req, ctx.res)
+      sinon.assert.calledWith(ctx.UserListManager.promises.listUsers, {
+        search: '',
+        page: 1,
+      })
+      sinon.assert.calledWith(ctx.res.json, ctx.result)
+    })
+
+    it('should pass on the parsed search and page', async function (ctx) {
+      ctx.req.query = { search: ' joe ', page: '3' }
+      await ctx.UserActivateController.listUsers(ctx.req, ctx.res)
+      sinon.assert.calledWith(ctx.UserListManager.promises.listUsers, {
+        search: 'joe',
+        page: 3,
+      })
+    })
+
+    for (const query of [
+      { search: { $ne: '' } },
+      { page: '0' },
+      { page: 'abc' },
+    ]) {
+      it(`should reject the query ${JSON.stringify(query)}`, async function (ctx) {
+        ctx.req.query = query
+        const next = sinon.stub()
+        await ctx.UserActivateController.listUsers(ctx.req, ctx.res, next)
+        sinon.assert.calledOnce(next)
+        sinon.assert.notCalled(ctx.UserListManager.promises.listUsers)
+      })
+    }
   })
 })

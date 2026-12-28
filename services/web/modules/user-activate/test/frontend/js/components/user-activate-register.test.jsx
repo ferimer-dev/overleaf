@@ -1,5 +1,5 @@
 import { expect } from 'chai'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import fetchMock from 'fetch-mock'
 import UserActivateRegister from '../../../../frontend/js/components/user-activate-register'
 import { TPDS_SYNCED } from '../../../../../dropbox/test/frontend/components/dropbox-sync-status.test'
@@ -7,6 +7,12 @@ import { TPDS_SYNCED } from '../../../../../dropbox/test/frontend/components/dro
 describe('UserActivateRegister', function () {
   beforeEach(function () {
     fetchMock.removeRoutes().clearHistory()
+    fetchMock.get('path:/admin/users', {
+      users: [],
+      total: 0,
+      page: 1,
+      pageSize: 25,
+    })
   })
   afterEach(function () {
     fetchMock.removeRoutes().clearHistory()
@@ -25,7 +31,7 @@ describe('UserActivateRegister', function () {
     fireEvent.change(registerInput, { target: { value: email } })
     fireEvent.click(registerButton)
 
-    expect(registerMock.callHistory.called()).to.be.true
+    expect(registerMock.callHistory.called('/admin/register')).to.be.true
     await screen.findByText('Sorry, an error occured', { exact: false })
   })
 
@@ -47,9 +53,30 @@ describe('UserActivateRegister', function () {
     fireEvent.change(registerInput, { target: { value: email } })
     fireEvent.click(registerButton)
 
-    expect(registerMock.callHistory.called()).to.be.true
+    expect(registerMock.callHistory.called('/admin/register')).to.be.true
     await screen.findByText(
       "We've sent out welcome emails to the registered users."
+    )
+  })
+
+  it('should reload the users list after registering a user', async function () {
+    fetchMock.get('/user/tpds/queues', TPDS_SYNCED)
+    fetchMock.post('/admin/register', {
+      email: 'abc@gmail.com',
+      setNewPasswordUrl: 'SetNewPasswordURL',
+    })
+    render(<UserActivateRegister />)
+    await screen.findByText('No users found')
+    expect(fetchMock.callHistory.calls('path:/admin/users')).to.have.length(1)
+
+    fireEvent.change(screen.getByLabelText('Emails to register new users'), {
+      target: { value: 'abc@gmail.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /register/i }))
+
+    await screen.findByText('abc@gmail.com')
+    await waitFor(() =>
+      expect(fetchMock.callHistory.calls('path:/admin/users')).to.have.length(2)
     )
   })
 
@@ -82,7 +109,7 @@ describe('UserActivateRegister', function () {
     fireEvent.change(registerInput, { target: { value: email } })
     fireEvent.click(registerButton)
 
-    expect(registerMock.callHistory.called()).to.be.true
+    expect(registerMock.callHistory.called('/admin/register')).to.be.true
     await screen.findByText('abc@gmail.com')
     await screen.findByText('def@gmail.com')
   })
@@ -108,7 +135,7 @@ describe('UserActivateRegister', function () {
     fireEvent.change(registerInput, { target: { value: email } })
     fireEvent.click(registerButton)
 
-    expect(registerMock.callHistory.called()).to.be.true
+    expect(registerMock.callHistory.called('/admin/register')).to.be.true
     await screen.findByText('abc@')
     await screen.findByText('def@')
   })
@@ -139,7 +166,7 @@ describe('UserActivateRegister', function () {
     fireEvent.change(registerInput, { target: { value: email } })
     fireEvent.click(registerButton)
 
-    expect(registerMock.callHistory.called()).to.be.true
+    expect(registerMock.callHistory.called('/admin/register')).to.be.true
     await screen.findByText('abc@gmail.com')
     await screen.findByText('def@')
   })
